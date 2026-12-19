@@ -1,9 +1,9 @@
 import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
-import { DIAGRAM_EXT } from "./server";
+import { diagramFormat } from "./server";
 import { readDecisions } from "./decisions";
 import { analyze } from "./parse";
-import type { Decision, DiagramFile, Problem, ScanResult } from "./types";
+import type { Decision, DiagramFile, DiagramFormat, Problem, ScanResult } from "./types";
 
 const SKIP = new Set(["node_modules", "vendor", "dist", "build", "target", "__pycache__", "venv", "coverage", "bower_components", "Pods"]);
 const PARALLEL = 32; // open folders at once; more gains little and risks running out of file handles
@@ -55,6 +55,11 @@ async function walk(dir: string, proj: Project, depth: number, acc: Acc, run: Ru
   const jobs: Promise<void>[] = [];
   if (entries.some((e) => e.isDirectory() && e.name === ".datlas")) {
     jobs.push(run(() => readDecisions(path.join(dir, ".datlas"), here, acc.decisions, acc.problems)));
+    // SVGs count as diagrams only here; elsewhere they are usually icons and images
+    try {
+      for (const e of readdirSync(path.join(dir, ".datlas"), { withFileTypes: true }))
+        if (e.isFile() && e.name.toLowerCase().endsWith(".svg")) jobs.push(addFile(path.join(dir, ".datlas", e.name), e.name, "svg"));
+    } catch {}
   }
   for (const e of entries) {
     const full = path.join(dir, e.name);
@@ -65,35 +70,27 @@ async function walk(dir: string, proj: Project, depth: number, acc: Acc, run: Ru
       const child = depth === 0 && here.root === dir && !entries.some((x) => x.name === ".git") ? { root: full, name: e.name } : here;
       jobs.push(walk(full, child, depth + 1, acc, run));
     } else if (e.isFile()) {
-      const format = DIAGRAM_EXT[path.extname(e.name).toLowerCase()];
-      if (!format) continue;
-      jobs.push(
-        run(async () => {
-          let st;
-          try {
-            st = statSync(full);
-          } catch {
-            return;
-          }
-          if (!st) return;
-          if (acc.files.length >= MAX_FILES) {
-            acc.full = true;
-            return;
-          }
-          acc.files.push({
-            path: full,
-            name: e.name,
-            format,
-            mod: st.mtimeMs,
-            size: st.size,
-            projectRoot: here.root,
-            project: here.name,
-          });
-        }),
-      );
+      const format = diagramFormat(e.name);
+      if (format && format !== "svg") jobs.push(addFile(full, e.name, format));
     }
   }
   await Promise.all(jobs);
+
+  function addFile(full: string, name: string, format: DiagramFormat) {
+    return run(async () => {
+      let st;
+      try {
+        st = statSync(full);
+      } catch {
+        return;
+      }
+      if (acc.files.length >= MAX_FILES) {
+        acc.full = true;
+        return;
+      }
+      acc.files.push({ path: full, name, format, mod: st.mtimeMs, size: st.size, projectRoot: here.root, project: here.name });
+    });
+  }
 }
 
 export async function scanDir(dir: string): Promise<ScanResult> {

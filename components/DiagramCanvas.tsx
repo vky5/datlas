@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { D2 } from "@terrastruct/d2";
+import type { DiagramLang } from "@/lib/parse";
 
-// Both languages render here in the browser. Keep results so revisiting a diagram is instant.
+// Every diagram renders here in the browser. Keep results so revisiting a diagram is instant.
 const rendered = new Map<string, Promise<string>>();
 function cached(key: string, make: () => Promise<string>): Promise<string> {
   let p = rendered.get(key);
@@ -78,9 +79,34 @@ function renderD2(source: string, path: string | null): Promise<string> {
   });
 }
 
+// flowreel scenes become an SVG that animates itself. The engine is small, but load it only when needed.
+function renderFlowreel(source: string): Promise<string> {
+  return cached("flowreel:" + source, async () => (await import("@vky5/flowreel")).renderFlowreel(source));
+}
+
+// These are shown as an <img>: their animation still plays, and nothing inside the file can run as a script.
+const AS_IMAGE: DiagramLang[] = ["flowreel", "svg"];
+
+// The drawing's size, from its viewBox or else its width and height.
+function svgSize(svg: string): [number, number] {
+  const head = svg.match(/<svg\b[^>]*>/i)?.[0] ?? "";
+  const box = head.match(/viewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
+  if (box) return [+box[1], +box[2]];
+  const w = head.match(/\bwidth\s*=\s*["']([\d.]+)(px)?["']/i);
+  const h = head.match(/\bheight\s*=\s*["']([\d.]+)(px)?["']/i);
+  return w && h ? [+w[1], +h[1]] : [0, 0];
+}
+
+function render(lang: DiagramLang, source: string, path: string | null): Promise<string> {
+  if (lang === "d2") return renderD2(source, path);
+  if (lang === "flowreel") return renderFlowreel(source);
+  if (lang === "svg") return /<svg\b/i.test(source) ? Promise.resolve(source) : Promise.reject(new Error("This file doesn't contain an SVG drawing."));
+  return renderMermaid(source);
+}
+
 // Shows one diagram from its source. `path` is the file it came from, for D2 imports.
 export function DiagramCanvas({ lang, source, path = null, error }: {
-  lang: "d2" | "mermaid";
+  lang: DiagramLang;
   source?: string | null;
   path?: string | null;
   error?: string | null;
@@ -94,7 +120,7 @@ export function DiagramCanvas({ lang, source, path = null, error }: {
     setErr(error ?? null);
     if (!source || error) return;
     let cancelled = false;
-    (lang === "d2" ? renderD2(source, path) : renderMermaid(source)).then(
+    render(lang, source, path).then(
       (s) => !cancelled && setOut(s),
       (e) => !cancelled && setErr(e instanceof Error ? e.message : String(e)),
     );
@@ -103,9 +129,8 @@ export function DiagramCanvas({ lang, source, path = null, error }: {
     };
   }, [lang, source, path, error]);
 
-  const size = out?.match(/viewBox="[\d.\-]+ [\d.\-]+ ([\d.]+) ([\d.]+)"/);
-  const w = size ? +size[1] : 0;
-  const h = size ? +size[2] : 0;
+  const [w, h] = out ? svgSize(out) : [0, 0];
+  const image = AS_IMAGE.includes(lang);
   // Fit the whole diagram: as wide as the pane allows, and no taller than about 75% of the window.
   const fit = useCallback(() => {
     const avail = ref.current?.clientWidth;
@@ -134,7 +159,11 @@ export function DiagramCanvas({ lang, source, path = null, error }: {
         <pre className="diagram-error">{err}</pre>
       ) : (
         <div className="canvas" ref={ref}>
-          {out ? (
+          {out && image ? (
+            <div key={out.length} className="svgwrap fade-in" style={{ zoom, width: w || undefined, height: h || undefined }}>
+              <img src={"data:image/svg+xml;charset=utf-8," + encodeURIComponent(out)} alt="Diagram" />
+            </div>
+          ) : out ? (
             <div key={out.length} className="svgwrap fade-in" style={{ zoom, width: w || undefined, height: h || undefined }} dangerouslySetInnerHTML={{ __html: out }} />
           ) : (
             <div className="skeleton canvas-skeleton" />

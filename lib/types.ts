@@ -1,7 +1,10 @@
+export type DiagramFormat = "d2" | "mmd" | "flow" | "svg";
+export const FORMAT_NAME: Record<DiagramFormat, string> = { d2: "D2", mmd: "Mermaid", flow: "flowreel", svg: "SVG" };
+
 export type DiagramFile = {
   path: string;
   name: string;
-  format: "d2" | "mmd";
+  format: DiagramFormat;
   mod: number;
   size: number;
   projectRoot: string;

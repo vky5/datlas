@@ -5,7 +5,8 @@ import type { Decision, Problem } from "./types";
 // the browser for GitHub repos. Reading the files is the caller's job.
 
 const FRONT = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
-const FENCE = /```(d2|mermaid|mmd)[^\n]*\n([\s\S]*?)\n```/;
+const FENCE = /```(d2|mermaid|mmd|flowreel)[^\n]*\n([\s\S]*?)\n```/;
+const SVG_IMAGE = /!\[[^\]]*\]\(\s*<?([^)\s>]+\.svg)>?\s*\)/i; // ![](diagram.svg)
 const LEVELS = ["story", "detail"] as const;
 const STATUSES = ["proposed", "accepted", "rejected"] as const;
 
@@ -22,16 +23,21 @@ export function splitDoc(raw: string): { meta: Record<string, unknown>; body: st
   }
 }
 
-// Pulls the first d2/mermaid block out of the body; the rest is the written reasoning.
-export function extractDiagram(body: string) {
-  const m = body.match(FENCE);
+export type DiagramLang = "d2" | "mermaid" | "flowreel" | "svg";
+
+// Pulls the diagram out of the body; the rest is the written reasoning. The first d2/mermaid/flowreel block wins.
+// With none, an SVG image like ![](diagram.svg) is the diagram: `source` is then its path, relative to the decision.
+export function extractDiagram(body: string): { lang: DiagramLang | null; source: string | null; text: string } {
+  const m = body.match(FENCE) ?? body.match(SVG_IMAGE);
   if (!m) return { lang: null, source: null, text: body.trim() };
   const text = body
     .replace(m[0], "")
     .replace(/^##\s+Diagram\s*$/im, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-  return { lang: m[1] === "d2" ? ("d2" as const) : ("mermaid" as const), source: m[2], text };
+  if (m[0].startsWith("!")) return { lang: "svg", source: m[1], text };
+  const lang = m[1] === "d2" ? "d2" : m[1] === "flowreel" ? "flowreel" : "mermaid";
+  return { lang, source: m[2], text };
 }
 
 const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : v == null || v === "" ? [] : [String(v)]);

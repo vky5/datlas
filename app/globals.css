@@ -195,7 +195,7 @@ button.link-chip:hover { border-color: var(--accent); }
 .zoom span { min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
 .canvas { overflow: auto; }
 .svgwrap { margin: 0 auto; background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-.svgwrap > svg { display: block; width: 100%; height: 100%; max-width: none; }
+.svgwrap > svg, .svgwrap > img { display: block; width: 100%; height: 100%; max-width: none; }
 .diagram-error { margin: 0; padding: 12px 14px; color: var(--bad); white-space: pre-wrap; border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--bad) 8%, var(--surface)); }
 
 /* loading */
