@@ -154,7 +154,7 @@ export default function Home() {
           <h1>See your architecture decisions in one place</h1>
           <GitHubSection state={gh.state} data={ghData} projects={projects} onOpen={(root) => goProject(root)} />
           <h2>Folders on this computer</h2>
-          <p className="muted">Pick the folders that hold your projects. datlas finds decisions in each project&apos;s <code>.datlas/</code> folder and any <code>.d2</code> or <code>.mmd</code> diagram files.</p>
+          <p className="muted">Pick the folders that hold your projects. datlas finds decisions in each project&apos;s <code>.datlas/</code> folder and any <code>.d2</code>, <code>.mmd</code> or <code>.flow.yaml</code> diagram files.</p>
           <FoldersPanel ws={ws} intro={false} />
         </main>
       ) : project ? (

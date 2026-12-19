@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { LOCAL_FILES } from "./mode";
+import type { DiagramFormat } from "./types";
 
 // Every route that touches the disk starts with this: with local folders off (hosted), it doesn't exist.
 export const localOnly = () => (LOCAL_FILES ? null : Response.json({ error: "Not found" }, { status: 404 }));
@@ -37,12 +38,19 @@ export async function resolveInHome(p: string): Promise<string> {
   return r;
 }
 
-export const DIAGRAM_EXT: Record<string, "d2" | "mmd"> = { ".d2": "d2", ".mmd": "mmd", ".mermaid": "mmd" };
+const DIAGRAM_EXT: Record<string, DiagramFormat> = { ".d2": "d2", ".mmd": "mmd", ".mermaid": "mmd", ".svg": "svg" };
+
+// What kind of diagram a file name is, if any. flowreel scenes are named like cache.flow.yaml.
+export function diagramFormat(name: string): DiagramFormat | null {
+  const lower = name.toLowerCase();
+  if (lower.endsWith(".flow.yaml") || lower.endsWith(".flow.yml")) return "flow";
+  return DIAGRAM_EXT[path.extname(lower)] ?? null;
+}
 
 export async function resolveDiagramFile(p: string | null) {
   if (!p) throw new HttpError(400, "path is required");
   const file = await resolveInHome(p);
-  if (!DIAGRAM_EXT[path.extname(file).toLowerCase()]) throw new HttpError(400, "Not a diagram file");
+  if (!diagramFormat(path.basename(file))) throw new HttpError(400, "Not a diagram file");
   return file;
 }
 

@@ -52,7 +52,7 @@ One or two sentences: what we will do.
 - At most three bullets, one line each: the option, then why it lost.
 
 ## Diagram
-(one ```d2 or ```mermaid block; leave the section out if a diagram adds nothing)
+(one ```d2, ```mermaid or ```flowreel block; leave the section out if a diagram adds nothing)
 ```
 
 Content rules:
@@ -68,10 +68,12 @@ Formatting rules (the viewer reflows text; manual breaks look broken):
 - **Never hard-wrap prose.** One paragraph is one line, however long. One bullet is one line. Do not break a sentence across lines.
 - **No em dashes or en dashes** anywhere in the file. Use a colon, a comma, parentheses or a new sentence instead. In "Alternatives rejected", write `**Option**: why it lost.`
 - **No manual line breaks inside diagram labels.** Do not put `\n` or `<br>` in D2 or Mermaid labels. Keep labels short (about five words) so they fit on one line, and move longer explanation into the text.
+- Use ```flowreel only when the order of messages is the point (a request bouncing between services, a retry, a cache miss then a hit). Use D2 or Mermaid for structure. Before writing one, read `flowreel.md` next to this file: it has the syntax, the rules and how to check it.
 - Code blocks are only for things that are literally code, commands or file contents. Do not use them to lay out prose or timelines.
 
 ## 4. Check
 
 - For a D2 block: copy it to a temp file and run `d2 <tmp>.d2 <tmp>.svg`. Fix and re-run until it compiles.
+- For a flowreel block: copy it to a temp `.yaml` file and run `npx -y @vky5/flowreel@^0.2.0 <tmp>.yaml`. Fix and re-run until it writes the SVG.
 - Run `grep -nP '\x{2014}|\x{2013}' <file>` to find em and en dashes, and check for `\n` inside diagram labels and lines that end mid-sentence. Fix any you find.
 - Tell the user the file path, its id and status, and that the datlas viewer shows it if the repo is under a saved folder.

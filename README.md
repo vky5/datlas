@@ -2,8 +2,8 @@
 
 A viewer for architecture decisions and diagrams across your projects, from folders on your computer or from GitHub repos.
 
-- **Decisions** are markdown files in a project's `.datlas/` folder: front matter (id, level, status, date, tags, links) plus the reasoning and one optional D2 or Mermaid diagram.
-- **Diagrams** are loose `.d2` / `.mmd` files anywhere in the chosen folders (local folders only).
+- **Decisions** are markdown files in a project's `.datlas/` folder: front matter (id, level, status, date, tags, links) plus the reasoning and one optional diagram: a D2, Mermaid or flowreel block, or an SVG image like `![](flow.svg)`.
+- **Diagrams** are loose `.d2` / `.mmd` / `.flow.yaml` files anywhere in the chosen folders, and `.svg` files inside `.datlas/` folders (local folders only).
 - **Local folders**: you choose which to read on the home page. The list is stored in this browser's localStorage under `directories`.
 - **GitHub repos**: log in with GitHub and pick repos for the datlas GitHub App. Only a `.datlas/` folder at the repo root is read.
 
@@ -22,7 +22,7 @@ Or install it as a command:
 
 The installed copy links back to this repo's `.env.local` and `secrets/` for GitHub login, so run `make install` again if the repo moves. `make uninstall` removes it.
 
-Both D2 and Mermaid render in the browser. D2 uses D2.js (d2 compiled to WebAssembly), so no `d2` binary is needed; its ~6 MB bundle loads the first time a D2 diagram is shown.
+D2, Mermaid and flowreel all render in the browser. flowreel is a small YAML language for blocks with dots moving between them in order (a request, a retry, a cache miss); it draws an SVG that animates itself, and comes from the [`@vky5/flowreel`](https://www.npmjs.com/package/@vky5/flowreel) package, which also has a command-line tool. How to write one: [`skill/datlas/flowreel.md`](skill/datlas/flowreel.md). flowreel drawings and SVG files are shown as images, so nothing inside them can run as a script. An SVG that a decision points at is read relative to the decision; for GitHub repos it isn't synced yet, so datlas says so instead of drawing it. D2 uses D2.js (d2 compiled to WebAssembly), so no `d2` binary is needed; its ~6 MB bundle loads the first time a D2 diagram is shown.
 
 Try it: add `examples/scheduler-demo` as a folder, open the project, and pick a system from the overview.
 

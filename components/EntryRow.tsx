@@ -1,6 +1,7 @@
 import { loadEntry } from "./EntryView";
 import { type Entry } from "@/lib/workspace";
 import { effectiveStatus } from "@/lib/status";
+import { FORMAT_NAME } from "@/lib/types";
 
 // One clickable line for a decision or diagram file: status dot, title, one line of context.
 export function EntryRow({ entry, sub, selected, nested, aside, onOpen }: {
@@ -31,7 +32,7 @@ export function EntryRow({ entry, sub, selected, nested, aside, onOpen }: {
 
 // "Story", "Detail · proposed", "D2 file" …
 export function describe(e: Entry): string {
-  if (e.kind === "file") return `${e.f.format === "d2" ? "D2" : "Mermaid"} file`;
+  if (e.kind === "file") return `${FORMAT_NAME[e.f.format]} file`;
   const st = effectiveStatus(e.d);
   return (e.d.level === "story" ? "Story" : "Detail") + (st === "accepted" ? "" : ` · ${st}`);
 }

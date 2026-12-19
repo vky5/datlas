@@ -7,17 +7,20 @@ import { DiagramCanvas } from "./DiagramCanvas";
 import { External } from "./icons";
 import { ago, bytes, type Entry } from "@/lib/workspace";
 import { effectiveStatus, isCurrent } from "@/lib/status";
-import type { Decision } from "@/lib/types";
+import { FORMAT_NAME, type Decision, type DiagramFormat } from "@/lib/types";
 import { getCopy } from "@/lib/copy";
-import { extractDiagram, splitDoc } from "@/lib/parse";
+import { extractDiagram, splitDoc, type DiagramLang } from "@/lib/parse";
 import { isGitHubKey, parseKey, repoRoot } from "@/lib/repoKey";
 
 type Loaded = {
   text: string | null;
-  lang: "d2" | "mermaid" | null;
+  lang: DiagramLang | null;
   source: string | null;
   path: string | null; // the diagram's own file, so D2 imports resolve beside it
+  error?: string | null; // the diagram couldn't be loaded, e.g. a missing SVG
 };
+
+const LANG: Record<DiagramFormat, DiagramLang> = { d2: "d2", mmd: "mermaid", flow: "flowreel", svg: "svg" };
 
 // GitHub decisions come from the browser's synced copy; local ones from the server, which reads the disk.
 async function fromCopy(key: string): Promise<Loaded> {
@@ -27,6 +30,8 @@ async function fromCopy(key: string): Promise<Loaded> {
   const doc = splitDoc(f.text);
   if (!doc) throw new Error("Missing or invalid front matter");
   const { lang, source, text } = extractDiagram(doc.body);
+  // the synced copy holds only the .md files, so an SVG the decision points at isn't there
+  if (lang === "svg") return { text, lang, source: null, path: null, error: `The diagram ${source} is an SVG file, which isn't synced from GitHub repos yet.` };
   return { text, lang, source, path: null };
 }
 
@@ -37,11 +42,11 @@ async function fetchEntry(e: Entry): Promise<Loaded> {
     const res = await fetch(`/api/decision?path=${q}`);
     const b = await res.json();
     if (!res.ok) throw new Error(b.error ?? "Could not read this decision");
-    return { text: b.text, lang: b.lang, source: b.source, path: null };
+    return { text: b.text, lang: b.lang, source: b.source, path: null, error: b.error ?? null };
   }
   const res = await fetch(`/api/source?path=${q}`);
   if (!res.ok) throw new Error("Could not read this file");
-  return { text: null, lang: e.f.format === "d2" ? "d2" : "mermaid", source: await res.text(), path: e.key };
+  return { text: null, lang: LANG[e.f.format], source: await res.text(), path: e.key };
 }
 
 // Keyed by path + modified time, so an edited file is fetched again and an unchanged one opens instantly.
@@ -150,7 +155,7 @@ export function EntryView({ entry, all, onOpen, onTag, onSystem }: { entry: Entr
               <span className="muted">{d.date}</span>
             </>
           ) : entry.kind === "file" ? (
-            <span className="muted">{entry.f.format === "d2" ? "D2" : "Mermaid"} file · changed {ago(entry.f.mod)} · {bytes(entry.f.size)}</span>
+            <span className="muted">{FORMAT_NAME[entry.f.format]} file · changed {ago(entry.f.mod)} · {bytes(entry.f.size)}</span>
           ) : null}
           {entry.tags.map((t) => (
             <button key={t} className="tag" onClick={() => onTag(t)}>#{t}</button>
@@ -183,7 +188,7 @@ export function EntryView({ entry, all, onOpen, onTag, onSystem }: { entry: Entr
       {body && (
         <div className={"entry-body" + (stale ? " stale" : " fade-in")} key={"body:" + data!.key}>
           {body.lang && (
-            <DiagramCanvas lang={body.lang} source={body.source} path={body.path} />
+            <DiagramCanvas lang={body.lang} source={body.source} path={body.path} error={body.error} />
           )}
           {body.text && (
             <div className="prose">

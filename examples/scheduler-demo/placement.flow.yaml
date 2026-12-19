@@ -1,0 +1,10 @@
+# One deploy with three replicas, placed on three workers at once.
+theme: light
+blocks:
+  sched: {label: Scheduler}
+  w1: worker-1
+  w2: worker-2
+  w3: worker-3
+steps:
+  - [sched -> w1, sched -> w2, sched -> w3]
+  - pause 0.4s
