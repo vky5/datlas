@@ -11,7 +11,7 @@
     "@terrastruct/d2": "0.1.33",
     "@vky5/flowreel": "^0.2.1",
     "mermaid": "^11.17.2",
-    "next": "16.4.3",
+    "next": "16.5.3",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-markdown": "^10.1.0",
